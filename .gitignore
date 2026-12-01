@@ -1,0 +1,5 @@
+.venv/
+__pycache__/
+model/*
+!model/drop your 3d model here =)
+export/
