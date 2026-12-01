@@ -48,6 +48,7 @@ If the model lies on its side, try `-z`
 | `-s X` | rotation speed, negative spins the other way, 0 stays still | 1 |
 | `-p X` | camera tilt in radians | 0.12 |
 | `-f N` | frames per second | 25 |
+| `-c` | center the model on its own screen like htop, ctrl c gives the terminal back as it was, not for exports | |
 | `-z` | for models lying on their side, common with stl | |
 | `-d PATH` | read the model from another folder | `model/` |
 | `-e NAME` | export to `export/NAME.json` instead of showing it | |

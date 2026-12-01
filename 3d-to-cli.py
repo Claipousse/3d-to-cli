@@ -223,28 +223,33 @@ def make_frames(renderer, args):
 
 def animate(renderer, args):
     out = sys.stdout.buffer
-    out.write(b"\x1b[?25l")  # hide the cursor
+    out.write(b"\x1b[?25l" + (b"\x1b[?1049h" if args.center else b""))  # hide the cursor, -c gets its own screen like htop
     size, lines, i = None, 0, 0
     try:
         while True:
             if shutil.get_terminal_size() != size:
                 # new terminal size, checked every frame cause its cheap and works on every os
-                if lines:
-                    out.write(b"\x1b[2J\x1b[H")  # old frame is garbage after a resize
+                if lines or args.center:
+                    out.write(b"\x1b[2J\x1b[H")  # old frame is garbage after a resize, -c starts on a clean screen
                 size = shutil.get_terminal_size()
                 cols, rows = size
                 lines = renderer.resize(min(args.height, max(rows - 1, 2)), cols)
-                frames, i = make_frames(renderer, args), 0
-                out.write(b"\n" * lines)  # make room for the frame
+                pad = " " * ((cols - renderer.w) // 2) if args.center else ""
+                frames, i = [pad + f.replace("\n", "\n" + pad) for f in make_frames(renderer, args)], 0
+                if args.center:
+                    prefix = "\x1b[H" + "\n" * ((rows - lines) // 2)  # top left then down to the middle
+                else:
+                    prefix = "\x1b[%dF" % lines  # back up to the top of the previous frame
+                    out.write(b"\n" * lines)  # make room for the frame
 
-            out.write(("\x1b[%dF" % lines + frames[i % len(frames)] + "\n").encode())  # back up to the top then draw
+            out.write((prefix + frames[i % len(frames)] + "\n").encode())
             out.flush()
             i += 1
             time.sleep(1 / args.fps)
     except KeyboardInterrupt:
         pass
     finally:
-        out.write(b"\x1b[0m\x1b[?25h")
+        out.write(b"\x1b[0m\x1b[?25h" + (b"\x1b[?1049l" if args.center else b""))  # -c gives the old screen back
         out.flush()
 
 
@@ -290,6 +295,7 @@ def main():
     parser.add_argument("-s", "--speed", type=float, default=1.0, metavar="X", help="rotation speed, negative spins the other way, 0 stays still, default 1")
     parser.add_argument("-p", "--pitch", type=float, default=0.12, metavar="X", help="camera tilt in radians, default 0.12")
     parser.add_argument("-f", "--fps", type=float, default=25, metavar="N", help="frames per second, default 25")
+    parser.add_argument("-c", "--center", action="store_true", help="center the model on its own screen like htop, ctrl c gives the terminal back as it was, only for the live display, exports stay as they are")
     parser.add_argument("-z", "--z-up", action="store_true", help="use it if the model lies on its side, common with stl files")
     parser.add_argument("-d", "--dir", default=MODEL_DIR, metavar="PATH", help="folder to read the model from, default is the model folder next to the script")
     parser.add_argument("-e", "--export", metavar="NAME", help="save one full turn as NAME.json in the export folder instead of showing it, .json is added for you, height speed fps pitch and z up are baked in, play it in your own tool with export-player.py")
