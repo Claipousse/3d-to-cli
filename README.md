@@ -18,7 +18,7 @@ python3 -m venv .venv
 Windows
 ```
 cd 3d-to-cli
-py -m venv .venv
+python -m venv .venv
 .venv\Scripts\pip install -r requirements.txt
 ```
 
